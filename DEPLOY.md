@@ -61,6 +61,12 @@ All local secrets and state are ignored by Git:
 
 Environment variables: `CLOUDFLARE_API_TOKEN` (fallback when `.cf_token` is empty), `CLOUDFLARE_ACCOUNT_ID`, `PROXY_WORKER_NAME`, `PROXY_ADMIN_KEY`, `PROXY_SECRET`.
 
+## Troubleshooting
+
+- **HTTP 404 with `error code: 1042` right after deploy:** the new `workers.dev` route is still propagating. Wait up to a couple of minutes; the script polls for this automatically.
+- **HTTP 500 with `error code: 1101` before the handler runs, even for a minimal Hello World Worker:** the upload succeeded, but Cloudflare is failing the account's Workers before execution (zero invocations in Logs / `wrangler tail`). This is an account-level restriction or Workers onboarding issue, not a problem with `worker.js` or the deploy script. Check the Cloudflare dashboard notifications and account email for a Trust & Safety or abuse notice, or ask for an account review through Cloudflare community/support. The script saves `.proxygosha/state.json` before this check, so a plain re-run after the account is cleared keeps the same keys.
+- **`Worker "…" already exists on this account, but no local secrets state was found`:** you are deploying over an existing Worker from another machine/clone. Pass `--admin-key` and `--secret` to preserve its links, or `--rotate-secrets` to replace them.
+
 ## Custom domain
 
 `workers.dev` addresses are often filtered in Iran. After the first deploy, attach a custom domain to the Worker in the Cloudflare dashboard (**Worker → Settings → Domains & Routes → Add → Custom Domain**) and share links that use that hostname. If you later re-run the script, the Worker keeps its custom domain.

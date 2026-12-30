@@ -428,17 +428,22 @@ async function enableWorkersDev(api, accountId, workerName) {
   });
 }
 
-async function waitForHealth(origin, attempts = 12) {
+async function waitForHealth(origin, attempts = 45) {
+  let last = { status: 0, body: "" };
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const res = await fetch(origin, { redirect: "manual" });
-      if (res.status === 200) return res.status;
+      if (res.status === 200) return { status: 200, body: "" };
+      const body = (await res.text()).trim().slice(0, 200);
+      last = { status: res.status, body };
+      // 404 / 1042 is normal while a new workers.dev route propagates.
+      // Keep polling on 5xx too so transient startup errors can settle.
     } catch {
       // DNS / certificate may still be provisioning.
     }
     if (attempt < attempts) await sleep(2000);
   }
-  return 0;
+  return last;
 }
 
 async function exportLinks(origin, adminKey) {
@@ -558,12 +563,6 @@ async function main() {
   console.log("✓ workers.dev route enabled");
 
   const origin = `https://${opts.worker}.${workersDevSubdomain}.workers.dev`;
-  const status = await waitForHealth(origin);
-  if (status !== 200) {
-    throw new Error(`Worker deployed at ${origin}, but it did not respond with HTTP 200 yet.`);
-  }
-  console.log(`✓ Health check: HTTP ${status} at ${origin}`);
-
   record.accountId = accountId;
   record.workerName = opts.worker;
   record.url = origin;
@@ -571,6 +570,19 @@ async function main() {
   state.deployments[stateKey] = record;
   saveState(state);
   console.log(`✓ State saved to ${path.relative(ROOT, STATE_PATH)}`);
+
+  const health = await waitForHealth(origin);
+  if (health.status !== 200) {
+    const detail = health.status ? `last status HTTP ${health.status}${health.body ? `: ${health.body}` : ""}` : "no HTTP response";
+    const hint = health.body.includes("1101")
+      ? "\nCloudflare returned error 1101 before the Worker handler ran. Minimal scripts fail the same way when a Workers account has an account-level execution restriction or unfinished Workers onboarding. Check the Cloudflare dashboard notifications and support/community review options for this account."
+      : "";
+    throw new Error(
+      `Worker deployed at ${origin}, but it did not respond with HTTP 200 (${detail}).\n` +
+        `The Worker, secrets, and state were saved; re-run to retry without changing the keys.${hint}`
+    );
+  }
+  console.log(`✓ Health check: HTTP 200 at ${origin}`);
 
   const links = await exportLinks(origin, record.adminKey);
   fs.writeFileSync(opts.linksPath, links, { mode: 0o600 });
