@@ -23,9 +23,9 @@ const API_BASE = "https://api.cloudflare.com/client/v4";
 const COMPATIBILITY_DATE = "2026-01-01";
 const DO_CLASS = "ProxySessionDO";
 const DO_MIGRATION_TAG = "v1";
-const DEFAULT_WORKER_NAME = "tg-proxy";
+const DEFAULT_WORKER_NAME = "tg-web";
 const TOKEN_PATH = path.join(ROOT, ".cf_token");
-const STATE_PATH = path.join(ROOT, ".proxygosha", "state.json");
+const STATE_PATH = path.join(ROOT, ".deploy-state", "state.json");
 const LINKS_PATH = path.join(ROOT, "links.txt");
 const WORKER_PATH = path.join(ROOT, "worker.js");
 
@@ -37,7 +37,7 @@ const TOKEN_URL =
   "%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C" +
   "%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C" +
   "%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D" +
-  "&accountId=%2A&zoneId=all&name=ProxyGosha-Deploy";
+  "&accountId=%2A&zoneId=all&name=WebDeploy";
 
 const HELP = `ProxyGosha deployer — deploy worker.js with a Cloudflare API token.
 
@@ -45,7 +45,7 @@ Usage:
   node deploy/deploy.mjs [options]
 
 Options:
-  -n, --name <worker>       Worker name (default: tg-proxy)
+  -n, --name <worker>       Worker name (default: tg-web)
       --account <id>        Cloudflare account ID (default: auto-detect)
       --subdomain <name>    workers.dev subdomain to register if missing
       --no-kv               Do not provision or bind SETTINGS_KV
@@ -293,7 +293,7 @@ async function ensureWorkersDevSubdomain(api, accountId, opts) {
   } catch (error) {
     if (error.status !== 404 && error.code !== 10007 && error.code !== 1004) throw error;
   }
-  const suggested = opts.subdomain || `proxygosha-${crypto.randomBytes(4).toString("hex")}`;
+  const suggested = opts.subdomain || `web-${crypto.randomBytes(4).toString("hex")}`;
   console.log(`This account has no workers.dev subdomain yet; registering "${suggested}"...`);
   try {
     const res = await api("PUT", `/accounts/${accountId}/workers/subdomain`, { json: { subdomain: suggested } });
@@ -320,7 +320,7 @@ async function listKvNamespaces(api, accountId) {
 }
 
 async function ensureKvNamespace(api, accountId, workerName, savedId) {
-  const title = `proxygosha-${workerName}`;
+  const title = `settings-${workerName}`;
   const namespaces = await listKvNamespaces(api, accountId);
   if (savedId) {
     const byId = namespaces.find((namespace) => namespace.id === savedId);
@@ -446,33 +446,55 @@ async function waitForHealth(origin, attempts = 45) {
   return last;
 }
 
-async function exportLinks(origin, adminKey) {
+async function exportLinks(origin, adminKey, attempts = 30) {
   const panelUrl = `${origin}/${encodeURIComponent(adminKey)}`;
-  const panelRes = await fetch(panelUrl, { headers: { Accept: "text/html" } });
-  if (!panelRes.ok) throw new Error(`Panel request failed (HTTP ${panelRes.status}).`);
-  const setCookies =
-    typeof panelRes.headers.getSetCookie === "function"
-      ? panelRes.headers.getSetCookie()
-      : [panelRes.headers.get("set-cookie") || ""];
   let cookie = "";
-  for (const raw of setCookies) {
-    const match = /__Host-pg-panel=([^;]+)/.exec(raw);
-    if (match) cookie = `__Host-pg-panel=${match[1]}`;
+  let lastStatus = 0;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const panelRes = await fetch(panelUrl, { headers: { Accept: "text/html" } });
+      lastStatus = panelRes.status;
+      if (panelRes.ok) {
+        const setCookies =
+          typeof panelRes.headers.getSetCookie === "function"
+            ? panelRes.headers.getSetCookie()
+            : [panelRes.headers.get("set-cookie") || ""];
+        for (const raw of setCookies) {
+          const match = /__Host-pg-panel=([^;]+)/.exec(raw);
+          if (match) cookie = `__Host-pg-panel=${match[1]}`;
+        }
+        if (!cookie) throw new Error("Panel did not return a session cookie; the ADMIN_KEY may be wrong.");
+        break;
+      }
+      // A newly stored secret can take a few seconds to reach all edges.
+      await panelRes.arrayBuffer();
+    } catch (error) {
+      if (error?.message?.includes("session cookie")) throw error;
+    }
+    if (attempt < attempts) await sleep(2000);
   }
-  if (!cookie) throw new Error("Panel did not return a session cookie; the ADMIN_KEY may be wrong.");
-  const exportRes = await fetch(`${panelUrl}?action=export`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-      Origin: origin,
-      Cookie: cookie,
-    },
-    body: "format=links",
-  });
+  if (!cookie) {
+    throw new Error(`Panel request failed (last HTTP ${lastStatus}); the Worker is not ready to serve the panel yet.`);
+  }
+
+  let exportRes;
+  let text = "";
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    exportRes = await fetch(`${panelUrl}?action=export`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Origin: origin,
+        Cookie: cookie,
+      },
+      body: "format=links",
+    });
+    text = await exportRes.text();
+    if (exportRes.ok && text.includes("tg://webproxy?")) return text;
+    if (attempt < 10) await sleep(2000);
+  }
   if (!exportRes.ok) throw new Error(`Link export failed (HTTP ${exportRes.status}).`);
-  const text = await exportRes.text();
-  if (!text.includes("tg://webproxy?")) throw new Error("Link export did not contain any tg://webproxy links.");
-  return text;
+  throw new Error("Link export did not contain any tg://webproxy links.");
 }
 
 async function summarizeProbe(origin, adminKey) {
@@ -602,7 +624,7 @@ async function main() {
   console.log("-------------------------------------------------------------");
   console.log("Note: workers.dev addresses are often filtered in Iran.");
   console.log("For reliable access attach a custom domain to this Worker in Cloudflare.");
-  console.log("Keep .cf_token, .proxygosha/state.json, and links.txt private.");
+  console.log("Keep .cf_token, .deploy-state/state.json, and links.txt private.");
   console.log("=============================================================");
 }
 

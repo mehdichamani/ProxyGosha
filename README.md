@@ -93,7 +93,7 @@ You need:
 
 Prefer the terminal? A zero-dependency Node.js script deploys [`worker.js`](worker.js) through the Cloudflare REST API — no Wrangler and no dashboard clicks — and prints the ready `tg://webproxy` links.
 
-1. [Create an API token with the required permissions](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22user_details%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=ProxyGosha-Deploy)
+1. [Create an API token with the required permissions](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22user_details%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=WebDeploy)
 2. From the repository root, run:
    ```bash
    node deploy/deploy.mjs
@@ -111,7 +111,7 @@ Step-by-step details and options are in [`DEPLOY.md`](DEPLOY.md).
 
 1. Open the [Cloudflare Dashboard](https://dash.cloudflare.com/).
 2. Go to **Workers & Pages** → **Create application** → **Create Worker**.
-3. Give it any name (for example `my-tg-proxy`) and click **Deploy**.
+3. Give it any name (for example `my-tg-web`) and click **Deploy**.
 
 ### Step 2 — Paste the code
 
@@ -201,7 +201,7 @@ Not every internet provider behaves the same way. Home broadband is usually open
 If you already shared your main link with people and want to switch its behavior live from the panel (with quick buttons like **Quick: Unrestricted / Fast** and **Quick: Irancell / Mobile Mux**) without sending new links or redeploying:
 
 1. In the Cloudflare Dashboard, go to **Storage & Databases** → **KV** *(or **Workers & Pages** → **KV**)*.
-2. Click **Create instance** (or **Create a namespace**), give it any name (for example `proxygosha-settings`), and click **Create**.
+2. Click **Create instance** (or **Create a namespace**), give it any name (for example `web-settings`), and click **Create**.
 3. Open your Worker → **Settings** → **Bindings** → **Add** → **KV Namespace**.
 4. Set **Variable name** to **`SETTINGS_KV`** *(exact uppercase letters!)*, select the KV you just created, and click **Deploy**.
 5. Open your panel (`https://tg.yourdomain.com/YOUR_ADMIN_KEY`). The settings box at the top will now say **`SETTINGS_KV active`**. Pick a mode, click **Save** (or a Quick button), and toggle the proxy off and on once in Telegram.
@@ -315,7 +315,7 @@ HTTP long-polling uses the existing SQLite Durable Object class `ProxySessionDO`
 
 1. Place this `wrangler.toml` next to `worker.js`:
 ```toml
-name = "proxygosha"
+name = "tg-web"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 

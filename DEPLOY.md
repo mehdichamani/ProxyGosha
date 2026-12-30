@@ -8,7 +8,7 @@ It provisions `SETTINGS_KV` and `PROXY_DO`, stores `ADMIN_KEY` and `SECRET` as W
 
 1. Create an API token with the required permissions using this pre-filled link:
 
-   **[Create a ProxyGosha API token](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22user_details%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=ProxyGosha-Deploy)**
+   **[Create a WebDeploy API token](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22user_details%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=WebDeploy)**
 
    Required permissions: `Workers Scripts: Edit`, `Workers KV Storage: Edit`, `Workers Routes: Edit`, `Zone: Read`, `Account Settings: Read`, `User Details: Read`.
 
@@ -26,16 +26,16 @@ It provisions `SETTINGS_KV` and `PROXY_DO`, stores `ADMIN_KEY` and `SECRET` as W
 
 | Resource | Name | Notes |
 | --- | --- | --- |
-| Worker | `tg-proxy` (or `--name`) | Uploads `worker.js` as an ES module with `compatibility_date = 2026-01-01` |
-| KV namespace | `proxygosha-<worker-name>` | Bound as `SETTINGS_KV` |
-| Durable Object | `ProxySessionDO` | Bound as `PROXY_DO`, SQLite migration tag `v1` |
-| Secrets | `ADMIN_KEY`, `SECRET` | Generated once and reused from `.proxygosha/state.json` |
+| Worker | `tg-web` (or `--name`) | Uploads `worker.js` as an ES module with `compatibility_date = 2026-01-01` |
+| KV namespace | `settings-<worker-name>` | Bound as `SETTINGS_KV` |
+| Durable Object | `ProxySessionDO` | Required class name in `worker.js`, bound as `PROXY_DO`, SQLite migration tag `v1` |
+| Secrets | `ADMIN_KEY`, `SECRET` | Generated once and reused from `.deploy-state/state.json` |
 | Route | `<worker>.<subdomain>.workers.dev` | Enabled automatically |
 
 All local secrets and state are ignored by Git:
 
 - `.cf_token` — Cloudflare API token (mode `600`)
-- `.proxygosha/state.json` — per-account/worker `ADMIN_KEY`, `SECRET`, KV ID, and URL (mode `600`)
+- `.deploy-state/state.json` — per-account/worker `ADMIN_KEY`, `SECRET`, KV ID, and URL (mode `600`)
 - `links.txt` — exported Telegram links (mode `600`)
 
 ## Re-running and idempotency
@@ -47,7 +47,7 @@ All local secrets and state are ignored by Git:
 ## Options
 
 ```text
--n, --name <worker>       Worker name (default: tg-proxy)
+-n, --name <worker>       Worker name (default: tg-web)
     --account <id>        Cloudflare account ID (default: auto-detect)
     --subdomain <name>    workers.dev subdomain to register if missing
     --no-kv               Do not provision or bind SETTINGS_KV
@@ -64,7 +64,7 @@ Environment variables: `CLOUDFLARE_API_TOKEN` (fallback when `.cf_token` is empt
 ## Troubleshooting
 
 - **HTTP 404 with `error code: 1042` right after deploy:** the new `workers.dev` route is still propagating. Wait up to a couple of minutes; the script polls for this automatically.
-- **HTTP 500 with `error code: 1101` before the handler runs, even for a minimal Hello World Worker:** the upload succeeded, but Cloudflare is failing the account's Workers before execution (zero invocations in Logs / `wrangler tail`). This is an account-level restriction or Workers onboarding issue, not a problem with `worker.js` or the deploy script. Check the Cloudflare dashboard notifications and account email for a Trust & Safety or abuse notice, or ask for an account review through Cloudflare community/support. The script saves `.proxygosha/state.json` before this check, so a plain re-run after the account is cleared keeps the same keys.
+- **HTTP 500 with `error code: 1101` before the handler runs, even for a minimal Hello World Worker:** the upload succeeded, but Cloudflare is failing the account's Workers before execution (zero invocations in Logs / `wrangler tail`). This is an account-level restriction or Workers onboarding issue, not a problem with `worker.js` or the deploy script. Check the Cloudflare dashboard notifications and account email for a Trust & Safety or abuse notice, or ask for an account review through Cloudflare community/support. The script saves `.deploy-state/state.json` before this check, so a plain re-run after the account is cleared keeps the same keys.
 - **`Worker "…" already exists on this account, but no local secrets state was found`:** you are deploying over an existing Worker from another machine/clone. Pass `--admin-key` and `--secret` to preserve its links, or `--rotate-secrets` to replace them.
 
 ## Custom domain
@@ -74,6 +74,6 @@ Environment variables: `CLOUDFLARE_API_TOKEN` (fallback when `.cf_token` is empt
 ## Security notes
 
 - The script never prints or logs the API token.
-- API tokens and proxy links are credentials: keep `.cf_token`, `.proxygosha/state.json`, and `links.txt` private and out of Git.
+- API tokens and proxy links are credentials: keep `.cf_token`, `.deploy-state/state.json`, and `links.txt` private and out of Git.
 - Revoke the API token in the Cloudflare dashboard when you no longer need it.
 - Cloudflare Workers free-tier quotas are intended for personal or small-circle use. Running proxy services on Workers may conflict with Cloudflare's Terms of Service; you are responsible for how you use it.

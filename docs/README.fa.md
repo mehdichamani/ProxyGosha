@@ -93,7 +93,7 @@
 
 اگر ترمینال را ترجیح می‌دهید، یک اسکریپت Node.js بدون هیچ وابستگی، [`worker.js`](../worker.js) را مستقیم از طریق Cloudflare API دیپلوی می‌کند — بدون Wrangler و بدون کلیک در داشبورد — و لینک‌های آمادهٔ `tg://webproxy` را چاپ می‌کند.
 
-1. [ساخت توکن API با دسترسی‌های لازم](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22user_details%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=ProxyGosha-Deploy)
+1. [ساخت توکن API با دسترسی‌های لازم](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22user_details%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=WebDeploy)
 2. از ریشهٔ مخزن اجرا کنید:
    ```bash
    node deploy/deploy.mjs
@@ -111,7 +111,7 @@
 
 1. وارد [داشبورد کلودفلر](https://dash.cloudflare.com/) شوید.
 2. به مسیر **Workers & Pages** → **Create application** → **Create Worker** بروید.
-3. یک نام دلخواه (مثلاً `my-tg-proxy`) بگذارید و روی **Deploy** کلیک کنید.
+3. یک نام دلخواه (مثلاً `my-tg-web`) بگذارید و روی **Deploy** کلیک کنید.
 
 ### مرحله ۲ — جایگذاری کد
 
@@ -201,7 +201,7 @@ https://tg.yourdomain.com/YOUR_ADMIN_KEY
 اگر لینک اصلی را قبلاً برای بقیه فرستاده‌اید و می‌خواهید بدون عوض کردن لینک، هر وقت خواستید از داخل پنل با یک کلیک (مثل دکمه‌های **سریع: اپراتور آزاد / پرسرعت** یا **سریع: ایرانسل / موبایل تک‌کاناله**) حالتش را تغییر دهید:
 
 1. در داشبورد کلودفلر بروید به **Storage & Databases** → **KV** *(یا **Workers & Pages** → **KV**)*.
-2. روی **Create instance** (یا **Create a namespace**) بزنید، یک اسم دلخواه بنویسید (مثلاً `proxygosha-settings`) و **Create** را بزنید.
+2. روی **Create instance** (یا **Create a namespace**) بزنید، یک اسم دلخواه بنویسید (مثلاً `web-settings`) و **Create** را بزنید.
 3. وارد ورکر خودتان شوید → **Settings** → **Bindings** → **Add** → **KV Namespace**.
 4. در قسمت **Variable name** دقیقاً با حروف بزرگ بنویسید **`SETTINGS_KV`**، همان فضایی که ساختید انتخاب کنید و **Deploy** بزنید.
 5. پنل خودتان را باز کنید (`https://tg.yourdomain.com/YOUR_ADMIN_KEY`). بالای صفحه برچسب سبز **`SETTINGS_KV متصل`** ظاهر می‌شود. حالت دلخواه را انتخاب و ذخیره کنید، و در تلگرام یک‌بار پروکسی را خاموش و روشن کنید.
@@ -315,7 +315,7 @@ https://tg.yourdomain.com/YOUR_ADMIN_KEY/status
 
 1. فایل `wrangler.toml` زیر را کنار `worker.js` بگذارید:
 ```toml
-name = "proxygosha"
+name = "tg-web"
 main = "worker.js"
 compatibility_date = "2026-01-01"
 

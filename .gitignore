@@ -1,5 +1,6 @@
 # Local secrets and deployment artifacts
 .cf_token
+.deploy-state/
 .proxygosha/
 links.txt
 
