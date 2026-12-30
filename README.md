@@ -89,6 +89,22 @@ You need:
 
 ---
 
+## Automated deploy (one command)
+
+Prefer the terminal? A zero-dependency Node.js script deploys [`worker.js`](worker.js) through the Cloudflare REST API — no Wrangler and no dashboard clicks — and prints the ready `tg://webproxy` links.
+
+1. [Create an API token with the required permissions](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22user_details%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=ProxyGosha-Deploy)
+2. From the repository root, run:
+   ```bash
+   node deploy/deploy.mjs
+   ```
+   The first run asks for the token (hidden), saves it to `.cf_token`, and reuses it afterwards.
+3. The Worker URL, panel URL, and all proxy links are printed and saved to `links.txt`.
+
+Step-by-step details and options are in [`DEPLOY.md`](DEPLOY.md).
+
+---
+
 ## Setup — five simple steps
 
 ### Step 1 — Create the Worker

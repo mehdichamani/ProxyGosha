@@ -89,6 +89,22 @@
 
 ---
 
+## دیپلوی خودکار (یک دستور)
+
+اگر ترمینال را ترجیح می‌دهید، یک اسکریپت Node.js بدون هیچ وابستگی، [`worker.js`](../worker.js) را مستقیم از طریق Cloudflare API دیپلوی می‌کند — بدون Wrangler و بدون کلیک در داشبورد — و لینک‌های آمادهٔ `tg://webproxy` را چاپ می‌کند.
+
+1. [ساخت توکن API با دسترسی‌های لازم](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22user_details%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%2C%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_kv_storage%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=ProxyGosha-Deploy)
+2. از ریشهٔ مخزن اجرا کنید:
+   ```bash
+   node deploy/deploy.mjs
+   ```
+   اجرای اول توکن را به‌صورت پنهان می‌پرسد، در `.cf_token` ذخیره می‌کند و دفعات بعد از همان استفاده می‌کند.
+3. آدرس Worker، آدرس پنل و همهٔ لینک‌های پروکسی چاپ و در `links.txt` ذخیره می‌شوند.
+
+جزئیات و گزینه‌ها در [`DEPLOY.md`](../DEPLOY.md) آمده است. توجه: `workers.dev` در ایران معمولاً فیلتر است؛ برای اتصال پایدار دامنهٔ اختصاصی وصل کنید.
+
+---
+
 ## راه‌اندازی — پنج مرحله ساده
 
 ### مرحله ۱ — ساخت ورکر
