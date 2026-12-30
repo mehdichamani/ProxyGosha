@@ -1,0 +1,9 @@
+# Local secrets and deployment artifacts
+.cf_token
+.proxygosha/
+links.txt
+
+# Tooling
+node_modules/
+.wrangler/
+.dev.vars
